@@ -1,4 +1,4 @@
-"""Benchmark runner, profiling instrumentation, and Markdown comparison report builder."""
+"""Benchmark runner with 5-fold CV, bootstrap 95% CIs, ablations, and SVG Pareto plots."""
 
 import time
 import tracemalloc
@@ -7,8 +7,10 @@ from pathlib import Path
 import numpy as np
 from sklearn.metrics import accuracy_score, f1_score
 
+from sieve.ablation import run_feature_ablation
 from sieve.datasets import RETRIEVAL_CORPUS, RETRIEVAL_QUERIES, load_sensor_fault_dataset
-from sieve.schemas import ComparisonReport, MethodBenchmarkResult
+from sieve.schemas import AblationEntry, ComparisonReport, MethodBenchmarkResult
+from sieve.stats import evaluate_stratified_kfold, paired_bootstrap_p_value
 from sieve.strategies import (
     HybridSublinearStrategy,
     LexicalJaccardStrategy,
@@ -16,6 +18,7 @@ from sieve.strategies import (
     TfidfCosineStrategy,
     build_fault_classifiers,
 )
+from sieve.visualize import render_pareto_svg
 
 
 def evaluate_retrieval_suite() -> list[MethodBenchmarkResult]:
@@ -64,12 +67,20 @@ def evaluate_retrieval_suite() -> list[MethodBenchmarkResult]:
     return results
 
 
-def evaluate_fault_classification_suite(seed: int = 42) -> list[MethodBenchmarkResult]:
-    """Benchmark linear, ensemble, and neural fault classifiers on noisy sensor features."""
+def evaluate_fault_classification_suite(
+    seed: int = 42,
+) -> tuple[list[MethodBenchmarkResult], list[AblationEntry], float]:
+    """Benchmark fault classifiers with 5-fold CV, bootstrap 95% CIs, and feature ablations."""
     X_train, X_test, y_train, y_test = load_sensor_fault_dataset(n_samples=1200, seed=seed)
-    results: list[MethodBenchmarkResult] = []
+    X_all = np.vstack([X_train, X_test])
+    y_all = np.concatenate([y_train, y_test])
 
-    for name, clf in build_fault_classifiers(seed=seed):
+    results: list[MethodBenchmarkResult] = []
+    preds_by_model: dict[str, np.ndarray] = {}
+    models_by_name = dict(build_fault_classifiers(seed=seed))
+
+    for name, clf in models_by_name.items():
+        cv_summary = evaluate_stratified_kfold(name, clf, X_all, y_all, n_splits=5, seed=seed)
         clf.fit(X_train, y_train)
         latencies_ms: list[float] = []
         preds: list[int] = []
@@ -84,8 +95,10 @@ def evaluate_fault_classification_suite(seed: int = 42) -> list[MethodBenchmarkR
         _, peak_bytes = tracemalloc.get_traced_memory()
         tracemalloc.stop()
 
-        acc = round(float(accuracy_score(y_test, preds)), 4)
-        macro_f1 = round(float(f1_score(y_test, preds, average="macro")), 4)
+        pred_arr = np.asarray(preds, dtype=np.int64)
+        preds_by_model[name] = pred_arr
+        acc = round(float(accuracy_score(y_test, pred_arr)), 4)
+        macro_f1 = round(float(f1_score(y_test, pred_arr, average="macro")), 4)
         results.append(
             MethodBenchmarkResult(
                 method_name=name,
@@ -96,58 +109,102 @@ def evaluate_fault_classification_suite(seed: int = 42) -> list[MethodBenchmarkR
                 p50_latency_ms=round(float(np.percentile(latencies_ms, 50)), 4),
                 p95_latency_ms=round(float(np.percentile(latencies_ms, 95)), 4),
                 peak_alloc_kb=round(peak_bytes / 1024.0, 2),
+                cv_macro_f1_mean=cv_summary.cv_macro_f1_mean,
+                cv_macro_f1_std=cv_summary.cv_macro_f1_std,
+                ci_95_low=cv_summary.ci_95_low,
+                ci_95_high=cv_summary.ci_95_high,
             )
         )
-    return results
+
+    p_val = paired_bootstrap_p_value(
+        y_test, preds_by_model["mlp-64x32"], preds_by_model["random-forest-100"], seed=seed
+    )
+    ablations = [
+        AblationEntry(
+            ablation_name=a.ablation_name,
+            feature_count=a.feature_count,
+            macro_f1=a.macro_f1,
+            delta_vs_full=a.delta_vs_full,
+        )
+        for a in run_feature_ablation(models_by_name["mlp-64x32"], X_train, X_test, y_train, y_test)
+    ]
+    return results, ablations, p_val
 
 
 def run_all_benchmarks() -> ComparisonReport:
-    """Execute both benchmark tracks and generate an evidence-backed recommendation."""
+    """Execute retrieval + classification + CV/bootstrap + ablation benchmarks."""
     retrieval_results = evaluate_retrieval_suite()
-    fault_results = evaluate_fault_classification_suite()
+    fault_results, ablations, p_val = evaluate_fault_classification_suite()
     all_results = retrieval_results + fault_results
 
     best_ret = max(retrieval_results, key=lambda r: (r.mrr_at_3, -r.p95_latency_ms))
     best_cls = max(fault_results, key=lambda r: (r.macro_f1, -r.p95_latency_ms))
 
     return ComparisonReport(
-        suite_name="Sieve SOTA Retrieval & Sensor-Fault Evaluation",
-        sample_count=len(RETRIEVAL_QUERIES) + 300,
+        suite_name="Sieve SOTA Retrieval, Cross-Validation & Ablation Evaluation",
+        sample_count=len(RETRIEVAL_QUERIES) + 1200,
         results=all_results,
+        ablations=ablations,
+        significance_p_value=p_val,
         recommended_architecture=f"{best_ret.method_name} + {best_cls.method_name}",
         rationale=(
             f"Retrieval winner '{best_ret.method_name}' achieved MRR@3={best_ret.mrr_at_3:.4f} "
             f"(p95={best_ret.p95_latency_ms:.3f}ms); fault classifier '{best_cls.method_name}' "
-            f"achieved Macro-F1={best_cls.macro_f1:.4f} (p95={best_cls.p95_latency_ms:.3f}ms)."
+            f"achieved holdout Macro-F1={best_cls.macro_f1:.4f} and 5-fold CV={best_cls.cv_macro_f1_mean:.4f} "
+            f"(95% CI [{best_cls.ci_95_low:.4f}, {best_cls.ci_95_high:.4f}], paired bootstrap p={p_val:.4f} vs Random Forest)."
         ),
     )
 
 
 def render_markdown_report(report: ComparisonReport) -> str:
-    """Format benchmark comparison report as structured Markdown."""
+    """Format benchmark, CV/CI, and ablation results as structured Markdown."""
     lines = [
         f"# {report.suite_name}",
         "",
         f"- **Evaluated Samples:** {report.sample_count}",
         f"- **Recommended Architecture:** `{report.recommended_architecture}`",
+        f"- **Paired Bootstrap Significance (MLP vs RF):** `p = {report.significance_p_value}`",
         f"- **Rationale:** {report.rationale}",
         "",
-        "| Track | Method | Top-1 Acc | MRR@3 | Macro-F1 | p50 (ms) | p95 (ms) | Peak Alloc (KB) |",
-        "| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "## Model Comparison",
+        "",
+        "| Track | Method | Holdout F1 | 5-Fold CV (Mean ± Std) | 95% Bootstrap CI | p50 (ms) | p95 (ms) | Peak (KB) |",
+        "| :--- | :--- | ---: | ---: | :--- | ---: | ---: | ---: |",
     ]
     for r in report.results:
-        lines.append(
-            f"| {r.track} | `{r.method_name}` | {r.top1_accuracy:.4f} | {r.mrr_at_3:.4f} | "
-            f"{r.macro_f1:.4f} | {r.p50_latency_ms:.4f} | {r.p95_latency_ms:.4f} | {r.peak_alloc_kb:.2f} |"
+        cv_str = (
+            f"{r.cv_macro_f1_mean:.4f} ± {r.cv_macro_f1_std:.4f}"
+            if r.cv_macro_f1_mean is not None
+            else "-"
         )
+        ci_str = f"[{r.ci_95_low:.4f}, {r.ci_95_high:.4f}]" if r.ci_95_low is not None else "-"
+        lines.append(
+            f"| {r.track} | `{r.method_name}` | {r.macro_f1:.4f} | {cv_str} | {ci_str} | "
+            f"{r.p50_latency_ms:.4f} | {r.p95_latency_ms:.4f} | {r.peak_alloc_kb:.2f} |"
+        )
+    if report.ablations:
+        lines.extend(
+            [
+                "",
+                "## Feature Ablation (`mlp-64x32`)",
+                "",
+                "| Ablation | Features | Macro-F1 | Delta vs Full |",
+                "| :--- | ---: | ---: | ---: |",
+            ]
+        )
+        for a in report.ablations:
+            lines.append(
+                f"| `{a.ablation_name}` | {a.feature_count} | {a.macro_f1:.4f} | {a.delta_vs_full:+.4f} |"
+            )
     return "\n".join(lines) + "\n"
 
 
 def write_reports(report: ComparisonReport, output_dir: Path) -> tuple[Path, Path]:
-    """Persist JSON and Markdown reports to output_dir."""
+    """Persist JSON, Markdown, and Pareto SVG artifacts."""
     output_dir.mkdir(parents=True, exist_ok=True)
     json_path = output_dir / "comparison_report.json"
     md_path = output_dir / "comparison_report.md"
     json_path.write_text(report.model_dump_json(indent=2), encoding="utf-8")
     md_path.write_text(render_markdown_report(report), encoding="utf-8")
+    render_pareto_svg(report.results, output_dir.parent / "assets" / "pareto_frontier.svg")
     return json_path, md_path

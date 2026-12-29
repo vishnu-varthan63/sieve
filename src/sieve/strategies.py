@@ -120,7 +120,13 @@ def build_fault_classifiers(seed: int = 42) -> list[tuple[str, object]]:
             "mlp-64x32",
             make_pipeline(
                 StandardScaler(),
-                MLPClassifier(hidden_layer_sizes=(64, 32), max_iter=350, random_state=seed),
+                MLPClassifier(
+                    hidden_layer_sizes=(64, 32),
+                    max_iter=900,
+                    learning_rate_init=0.002,
+                    alpha=0.001,
+                    random_state=seed,
+                ),
             ),
         ),
     ]

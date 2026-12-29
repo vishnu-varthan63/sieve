@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="260" viewBox="0 0 720 260">
+  <rect width="100%" height="100%" fill="#0f172a" rx="8"/>
+  <text x="58" y="22" fill="#f8fafc" font-family="Segoe UI, Arial" font-size="13" font-weight="bold">Sensor-Fault Classifier Pareto Frontier: Macro-F1 vs p95 Latency (Top-Left is Best)</text>
+  <rect x="58" y="36" width="632" height="184" fill="none" stroke="#334155" stroke-width="1"/>
+  <circle cx="74.8" cy="182.1" r="7" fill="#f59e0b" stroke="#f8fafc" stroke-width="1.5"/><text x="84.8" y="186.1" fill="#e2e8f0" font-family="Segoe UI, Arial" font-size="11">linear-logreg (0.754 F1 @ 0.93ms)</text><circle cx="622.3" cy="124.6" r="7" fill="#ef4444" stroke="#f8fafc" stroke-width="1.5"/><text x="555.0" y="128.6" fill="#e2e8f0" font-family="Segoe UI, Arial" font-size="11">random-forest-100 (0.835 F1 @ 31.05ms)</text><circle cx="82.3" cy="81.0" r="7" fill="#22c55e" stroke="#f8fafc" stroke-width="1.5"/><text x="92.3" y="85.0" fill="#e2e8f0" font-family="Segoe UI, Arial" font-size="11">mlp-64x32 (0.896 F1 @ 1.34ms)</text>
+  <text x="58" y="248" fill="#94a3b8" font-family="Segoe UI, Arial" font-size="11">X-axis: p95 Latency (0 to 34.8 ms) | Y-axis: Macro-F1 (0.70 to 0.96)</text>
+</svg>

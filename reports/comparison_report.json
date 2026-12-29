@@ -1,6 +1,6 @@
 {
-  "suite_name": "Sieve SOTA Retrieval & Sensor-Fault Evaluation",
-  "sample_count": 312,
+  "suite_name": "Sieve SOTA Retrieval, Cross-Validation & Ablation Evaluation",
+  "sample_count": 1212,
   "results": [
     {
       "method_name": "lexical-jaccard",
@@ -8,9 +8,13 @@
       "top1_accuracy": 1.0,
       "mrr_at_3": 1.0,
       "macro_f1": 1.0,
-      "p50_latency_ms": 0.0557,
-      "p95_latency_ms": 0.0891,
-      "peak_alloc_kb": 3.21
+      "p50_latency_ms": 0.0591,
+      "p95_latency_ms": 0.132,
+      "peak_alloc_kb": 3.23,
+      "cv_macro_f1_mean": null,
+      "cv_macro_f1_std": null,
+      "ci_95_low": null,
+      "ci_95_high": null
     },
     {
       "method_name": "tfidf-cosine",
@@ -18,9 +22,13 @@
       "top1_accuracy": 1.0,
       "mrr_at_3": 1.0,
       "macro_f1": 1.0,
-      "p50_latency_ms": 2.5617,
-      "p95_latency_ms": 3.2275,
-      "peak_alloc_kb": 18.56
+      "p50_latency_ms": 2.6682,
+      "p95_latency_ms": 2.9091,
+      "peak_alloc_kb": 18.47,
+      "cv_macro_f1_mean": null,
+      "cv_macro_f1_std": null,
+      "ci_95_low": null,
+      "ci_95_high": null
     },
     {
       "method_name": "hybrid-sublinear-rerank",
@@ -28,9 +36,13 @@
       "top1_accuracy": 1.0,
       "mrr_at_3": 1.0,
       "macro_f1": 1.0,
-      "p50_latency_ms": 5.6575,
-      "p95_latency_ms": 6.2541,
-      "peak_alloc_kb": 56.89
+      "p50_latency_ms": 5.7027,
+      "p95_latency_ms": 6.0668,
+      "peak_alloc_kb": 56.37,
+      "cv_macro_f1_mean": null,
+      "cv_macro_f1_std": null,
+      "ci_95_low": null,
+      "ci_95_high": null
     },
     {
       "method_name": "linear-logreg",
@@ -38,9 +50,13 @@
       "top1_accuracy": 0.7533,
       "mrr_at_3": 0.7533,
       "macro_f1": 0.7536,
-      "p50_latency_ms": 0.7893,
-      "p95_latency_ms": 1.2747,
-      "peak_alloc_kb": 14.85
+      "p50_latency_ms": 0.7393,
+      "p95_latency_ms": 0.9265,
+      "peak_alloc_kb": 13.52,
+      "cv_macro_f1_mean": 0.7509,
+      "cv_macro_f1_std": 0.0183,
+      "ci_95_low": 0.7267,
+      "ci_95_high": 0.7749
     },
     {
       "method_name": "random-forest-100",
@@ -48,21 +64,56 @@
       "top1_accuracy": 0.8333,
       "mrr_at_3": 0.8333,
       "macro_f1": 0.8348,
-      "p50_latency_ms": 26.8936,
-      "p95_latency_ms": 29.6512,
-      "peak_alloc_kb": 626.93
+      "p50_latency_ms": 27.0752,
+      "p95_latency_ms": 31.052,
+      "peak_alloc_kb": 626.65,
+      "cv_macro_f1_mean": 0.8333,
+      "cv_macro_f1_std": 0.0265,
+      "ci_95_low": 0.8132,
+      "ci_95_high": 0.8551
     },
     {
       "method_name": "mlp-64x32",
       "track": "sensor-fault-classification",
-      "top1_accuracy": 0.9,
-      "mrr_at_3": 0.9,
-      "macro_f1": 0.9015,
-      "p50_latency_ms": 1.2159,
-      "p95_latency_ms": 1.3892,
-      "peak_alloc_kb": 20.91
+      "top1_accuracy": 0.8933,
+      "mrr_at_3": 0.8933,
+      "macro_f1": 0.8964,
+      "p50_latency_ms": 1.2093,
+      "p95_latency_ms": 1.3369,
+      "peak_alloc_kb": 20.28,
+      "cv_macro_f1_mean": 0.853,
+      "cv_macro_f1_std": 0.0124,
+      "ci_95_low": 0.832,
+      "ci_95_high": 0.8709
     }
   ],
+  "ablations": [
+    {
+      "ablation_name": "all-features",
+      "feature_count": 16,
+      "macro_f1": 0.8964,
+      "delta_vs_full": 0.0
+    },
+    {
+      "ablation_name": "drop-last-4-features",
+      "feature_count": 12,
+      "macro_f1": 0.8803,
+      "delta_vs_full": -0.0162
+    },
+    {
+      "ablation_name": "drop-first-4-features",
+      "feature_count": 12,
+      "macro_f1": 0.8733,
+      "delta_vs_full": -0.0231
+    },
+    {
+      "ablation_name": "core-8-features",
+      "feature_count": 8,
+      "macro_f1": 0.7303,
+      "delta_vs_full": -0.1661
+    }
+  ],
+  "significance_p_value": 0.0033,
   "recommended_architecture": "lexical-jaccard + mlp-64x32",
-  "rationale": "Retrieval winner 'lexical-jaccard' achieved MRR@3=1.0000 (p95=0.089ms); fault classifier 'mlp-64x32' achieved Macro-F1=0.9015 (p95=1.389ms)."
+  "rationale": "Retrieval winner 'lexical-jaccard' achieved MRR@3=1.0000 (p95=0.132ms); fault classifier 'mlp-64x32' achieved holdout Macro-F1=0.8964 and 5-fold CV=0.8530 (95% CI [0.8320, 0.8709], paired bootstrap p=0.0033 vs Random Forest)."
 }
