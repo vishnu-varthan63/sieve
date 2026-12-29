@@ -1,16 +1,16 @@
 {
   "suite_name": "Sieve SOTA Retrieval, Cross-Validation & Ablation Evaluation",
-  "sample_count": 1212,
+  "sample_count": 1224,
   "results": [
     {
       "method_name": "lexical-jaccard",
       "track": "retrieval",
-      "top1_accuracy": 1.0,
-      "mrr_at_3": 1.0,
-      "macro_f1": 1.0,
-      "p50_latency_ms": 0.0591,
-      "p95_latency_ms": 0.132,
-      "peak_alloc_kb": 3.23,
+      "top1_accuracy": 0.7917,
+      "mrr_at_3": 0.8472,
+      "macro_f1": 0.7917,
+      "p50_latency_ms": 0.0537,
+      "p95_latency_ms": 0.1001,
+      "peak_alloc_kb": 3.74,
       "cv_macro_f1_mean": null,
       "cv_macro_f1_std": null,
       "ci_95_low": null,
@@ -19,12 +19,12 @@
     {
       "method_name": "tfidf-cosine",
       "track": "retrieval",
-      "top1_accuracy": 1.0,
-      "mrr_at_3": 1.0,
-      "macro_f1": 1.0,
-      "p50_latency_ms": 2.6682,
-      "p95_latency_ms": 2.9091,
-      "peak_alloc_kb": 18.47,
+      "top1_accuracy": 0.8333,
+      "mrr_at_3": 0.875,
+      "macro_f1": 0.8333,
+      "p50_latency_ms": 2.5671,
+      "p95_latency_ms": 2.9327,
+      "peak_alloc_kb": 21.0,
       "cv_macro_f1_mean": null,
       "cv_macro_f1_std": null,
       "ci_95_low": null,
@@ -33,12 +33,12 @@
     {
       "method_name": "hybrid-sublinear-rerank",
       "track": "retrieval",
-      "top1_accuracy": 1.0,
-      "mrr_at_3": 1.0,
-      "macro_f1": 1.0,
-      "p50_latency_ms": 5.7027,
-      "p95_latency_ms": 6.0668,
-      "peak_alloc_kb": 56.37,
+      "top1_accuracy": 0.9167,
+      "mrr_at_3": 0.9514,
+      "macro_f1": 0.9167,
+      "p50_latency_ms": 5.7389,
+      "p95_latency_ms": 6.1597,
+      "peak_alloc_kb": 56.86,
       "cv_macro_f1_mean": null,
       "cv_macro_f1_std": null,
       "ci_95_low": null,
@@ -50,9 +50,9 @@
       "top1_accuracy": 0.7533,
       "mrr_at_3": 0.7533,
       "macro_f1": 0.7536,
-      "p50_latency_ms": 0.7393,
-      "p95_latency_ms": 0.9265,
-      "peak_alloc_kb": 13.52,
+      "p50_latency_ms": 0.737,
+      "p95_latency_ms": 0.871,
+      "peak_alloc_kb": 13.43,
       "cv_macro_f1_mean": 0.7509,
       "cv_macro_f1_std": 0.0183,
       "ci_95_low": 0.7267,
@@ -64,9 +64,9 @@
       "top1_accuracy": 0.8333,
       "mrr_at_3": 0.8333,
       "macro_f1": 0.8348,
-      "p50_latency_ms": 27.0752,
-      "p95_latency_ms": 31.052,
-      "peak_alloc_kb": 626.65,
+      "p50_latency_ms": 26.6775,
+      "p95_latency_ms": 29.046,
+      "peak_alloc_kb": 623.75,
       "cv_macro_f1_mean": 0.8333,
       "cv_macro_f1_std": 0.0265,
       "ci_95_low": 0.8132,
@@ -78,9 +78,9 @@
       "top1_accuracy": 0.8933,
       "mrr_at_3": 0.8933,
       "macro_f1": 0.8964,
-      "p50_latency_ms": 1.2093,
-      "p95_latency_ms": 1.3369,
-      "peak_alloc_kb": 20.28,
+      "p50_latency_ms": 1.2386,
+      "p95_latency_ms": 1.4577,
+      "peak_alloc_kb": 20.14,
       "cv_macro_f1_mean": 0.853,
       "cv_macro_f1_std": 0.0124,
       "ci_95_low": 0.832,
@@ -113,7 +113,78 @@
       "delta_vs_full": -0.1661
     }
   ],
+  "weight_grid": [
+    {
+      "w_word": 1.0,
+      "w_char": 0.0,
+      "w_lex": 0.0,
+      "top1_accuracy": 0.8333,
+      "mrr_at_3": 0.875
+    },
+    {
+      "w_word": 0.0,
+      "w_char": 1.0,
+      "w_lex": 0.0,
+      "top1_accuracy": 0.9583,
+      "mrr_at_3": 0.9583
+    },
+    {
+      "w_word": 0.0,
+      "w_char": 0.0,
+      "w_lex": 1.0,
+      "top1_accuracy": 0.7917,
+      "mrr_at_3": 0.8403
+    },
+    {
+      "w_word": 0.5,
+      "w_char": 0.3,
+      "w_lex": 0.2,
+      "top1_accuracy": 0.9167,
+      "mrr_at_3": 0.9514
+    },
+    {
+      "w_word": 0.35,
+      "w_char": 0.5,
+      "w_lex": 0.15,
+      "top1_accuracy": 0.9167,
+      "mrr_at_3": 0.9375
+    },
+    {
+      "w_word": 0.25,
+      "w_char": 0.65,
+      "w_lex": 0.1,
+      "top1_accuracy": 0.9583,
+      "mrr_at_3": 0.9583
+    }
+  ],
+  "confusion_matrix": [
+    [
+      58,
+      2,
+      0,
+      5
+    ],
+    [
+      1,
+      64,
+      4,
+      5
+    ],
+    [
+      0,
+      0,
+      66,
+      4
+    ],
+    [
+      2,
+      0,
+      9,
+      80
+    ]
+  ],
+  "classification_summary": "               precision    recall  f1-score   support\n\n      nominal     0.9508    0.8923    0.9206        65\n   cavitation     0.9697    0.8649    0.9143        74\nacoustic-loss     0.8354    0.9429    0.8859        70\n    imu-drift     0.8511    0.8791    0.8649        91\n\n     accuracy                         0.8933       300\n    macro avg     0.9018    0.8948    0.8964       300\n weighted avg     0.8983    0.8933    0.8940       300\n",
   "significance_p_value": 0.0033,
-  "recommended_architecture": "lexical-jaccard + mlp-64x32",
-  "rationale": "Retrieval winner 'lexical-jaccard' achieved MRR@3=1.0000 (p95=0.132ms); fault classifier 'mlp-64x32' achieved holdout Macro-F1=0.8964 and 5-fold CV=0.8530 (95% CI [0.8320, 0.8709], paired bootstrap p=0.0033 vs Random Forest)."
+  "recommended_architecture": "hybrid-sublinear-rerank + mlp-64x32",
+  "rationale": "Retrieval winner 'hybrid-sublinear-rerank' achieved MRR@3=0.9514 (p95=6.160ms); fault classifier 'mlp-64x32' achieved holdout Macro-F1=0.8964 and 5-fold CV=0.8530 (95% CI [0.8320, 0.8709], paired bootstrap p=0.0033 vs Random Forest)."
 }

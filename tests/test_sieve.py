@@ -11,7 +11,9 @@ def test_benchmark_suite_cv_bootstrap_and_ablation(tmp_path):
     assert report.significance_p_value < 0.05
 
     by_name = {r.method_name: r for r in report.results}
-    assert by_name["hybrid-sublinear-rerank"].mrr_at_3 >= by_name["lexical-jaccard"].mrr_at_3
+    assert by_name["hybrid-sublinear-rerank"].mrr_at_3 > by_name["lexical-jaccard"].mrr_at_3
+    assert len(report.weight_grid) == 6
+    assert len(report.confusion_matrix) == 4
     mlp = by_name["mlp-64x32"]
     assert mlp.macro_f1 >= 0.85
     assert mlp.cv_macro_f1_mean is not None and mlp.cv_macro_f1_mean >= 0.84

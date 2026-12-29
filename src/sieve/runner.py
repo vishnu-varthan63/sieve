@@ -9,7 +9,8 @@ from sklearn.metrics import accuracy_score, f1_score
 
 from sieve.ablation import run_feature_ablation
 from sieve.datasets import RETRIEVAL_CORPUS, RETRIEVAL_QUERIES, load_sensor_fault_dataset
-from sieve.schemas import AblationEntry, ComparisonReport, MethodBenchmarkResult
+from sieve.optimizer import build_error_analysis, optimize_hybrid_weights
+from sieve.schemas import AblationEntry, ComparisonReport, MethodBenchmarkResult, WeightGridEntry
 from sieve.stats import evaluate_stratified_kfold, paired_bootstrap_p_value
 from sieve.strategies import (
     HybridSublinearStrategy,
@@ -128,13 +129,24 @@ def evaluate_fault_classification_suite(
         )
         for a in run_feature_ablation(models_by_name["mlp-64x32"], X_train, X_test, y_train, y_test)
     ]
-    return results, ablations, p_val
+    cm, cls_summary = build_error_analysis(y_test, preds_by_model["mlp-64x32"])
+    return results, ablations, p_val, cm, cls_summary
 
 
 def run_all_benchmarks() -> ComparisonReport:
-    """Execute retrieval + classification + CV/bootstrap + ablation benchmarks."""
+    """Execute retrieval + classification + CV/bootstrap + ablation + grid optimization."""
     retrieval_results = evaluate_retrieval_suite()
-    fault_results, ablations, p_val = evaluate_fault_classification_suite()
+    fault_results, ablations, p_val, cm, cls_summary = evaluate_fault_classification_suite()
+    weight_grid = [
+        WeightGridEntry(
+            w_word=g.w_word,
+            w_char=g.w_char,
+            w_lex=g.w_lex,
+            top1_accuracy=g.top1_accuracy,
+            mrr_at_3=g.mrr_at_3,
+        )
+        for g in optimize_hybrid_weights()
+    ]
     all_results = retrieval_results + fault_results
 
     best_ret = max(retrieval_results, key=lambda r: (r.mrr_at_3, -r.p95_latency_ms))
@@ -145,6 +157,9 @@ def run_all_benchmarks() -> ComparisonReport:
         sample_count=len(RETRIEVAL_QUERIES) + 1200,
         results=all_results,
         ablations=ablations,
+        weight_grid=weight_grid,
+        confusion_matrix=cm,
+        classification_summary=cls_summary,
         significance_p_value=p_val,
         recommended_architecture=f"{best_ret.method_name} + {best_cls.method_name}",
         rationale=(
@@ -196,6 +211,22 @@ def render_markdown_report(report: ComparisonReport) -> str:
             lines.append(
                 f"| `{a.ablation_name}` | {a.feature_count} | {a.macro_f1:.4f} | {a.delta_vs_full:+.4f} |"
             )
+    if report.weight_grid:
+        lines.extend(
+            [
+                "",
+                "## Hybrid Retrieval Blend-Weight Grid Search",
+                "",
+                "| Word Weight | Char-ngram Weight | Lexical Weight | Top-1 Acc | MRR@3 |",
+                "| ---: | ---: | ---: | ---: | ---: |",
+            ]
+        )
+        for g in report.weight_grid:
+            lines.append(
+                f"| {g.w_word:.2f} | {g.w_char:.2f} | {g.w_lex:.2f} | {g.top1_accuracy:.4f} | {g.mrr_at_3:.4f} |"
+            )
+    if report.classification_summary:
+        lines.extend(["", "## Per-Class Error Analysis (`mlp-64x32`)", "", "```text", report.classification_summary.strip(), "```"])
     return "\n".join(lines) + "\n"
 
 
